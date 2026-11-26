@@ -64,6 +64,11 @@ h1,h2{margin:0}
 .fnote{color:#fff;font-size:13px;text-align:center;margin-top:12px;font-weight:600}
 .fnote button{background:none;border:0;color:#fff;text-decoration:underline;cursor:pointer;font-weight:600;font-size:13px;margin-left:6px}
 
+.datebar{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px 12px;margin-top:16px;color:#fff;font-size:13px;font-weight:600}
+.datebar label{display:inline-flex;align-items:center;gap:8px}
+.datebar select,.datebar input[type=date]{background:#fff;color:var(--ink);border:0;border-radius:999px;padding:8px 14px;min-height:36px;font:500 13px var(--font)}
+.dbtn{background:transparent;border:1px solid rgba(255,255,255,.55);color:#fff;border-radius:999px;padding:7px 14px;font:600 12px var(--font);cursor:pointer}
+.dbtn:hover{background:rgba(255,255,255,.14)}
 /* ---------- Tablas ---------- */
 .warehouse{padding:28px 5vw;background-color:#aeb4bc;
   background-image:url("fondo-almacen.jpg"),linear-gradient(#97a0ab,#cfd3d8);background-size:cover;background-position:center}
@@ -169,6 +174,20 @@ dd a{color:var(--red-deep)}
     <input id="q" type="search" placeholder="Buscar por cliente, orden, guía, nota, etc..." aria-label="Buscar">
     <button id="clearQ" type="button" aria-label="Borrar búsqueda" hidden>×</button>
   </label>
+  <div class="datebar" id="datebar">
+    <span>Filtrar por fecha de</span>
+    <select id="dField" aria-label="Fecha que se filtra">
+      <option value="fechaPedido">Orden de compra</option>
+      <option value="fechaEmbarque">Embarque</option>
+      <option value="entrega">Entrega</option>
+    </select>
+    <label>Desde <input type="date" id="dFrom"></label>
+    <label>Hasta <input type="date" id="dTo"></label>
+    <button class="dbtn" type="button" data-preset="mes">Este mes</button>
+    <button class="dbtn" type="button" data-preset="30">Últimos 30 días</button>
+    <button class="dbtn" type="button" id="dClear" hidden>Quitar fechas</button>
+  </div>
+  <div class="fnote" id="dnote" hidden></div>
   <div class="fnote" id="fnote" hidden></div>
 </section>
 
@@ -241,7 +260,7 @@ const CONFIG = {
   // Nombre exacto de la pestaña (tal como aparece abajo en Google Sheets). Déjalo vacío ("") para usar la pestaña del link.
   SHEET_TAB: "TABLA DE EMBARQUES",
   TITLE: "Embarques",
-  REFRESH_MINUTES: 2,          // se actualiza solo cada X minutos (0 = desactivado)
+  REFRESH_MINUTES: 5,          // se actualiza solo cada X minutos (0 = desactivado)
   SHOW_SIN_STATUS: false,      // true = mostrar en la barra los pedidos con status vacío como "Sin Status"
   DELIVERY_FROM_UPDATE: true,  // "Días para Entregar" usa la columna TIMESTAMP ENTREGADO; si un pedido no la tiene, usa Actualización (false = no usarla)
 };
@@ -283,7 +302,7 @@ const DAY = 86400000;
 
 let rows = [], loaded = false, timer = null;
 let sortP = {k:"fechaPedido", dir:-1}, sortD = {k:"fechaEmbarque", dir:-1};
-const state = {q:"", status:""};
+const state = {q:"", status:"", dateField:"fechaPedido", from:"", to:""};
 
 /* ---------- Link de Google Sheets -> URL CSV ---------- */
 function csvUrl(link){
@@ -410,8 +429,8 @@ function ppill(s){ return s ? `<span class="spill" style="--bg:${payStyle(s)}">$
 function spill(s){ if(!s) return '<span class="dash">—</span>'; const st=statusStyle(s); return `<span class="spill" style="--bg:${st.bg}">${esc(s)}</span>` }
 
 /* ---------- Resumen superior (solo activos: los entregados no cuentan) ---------- */
-function renderSummary(){
-  const act = rows.filter(r=>!isDelivered(r));
+function renderSummary(data){
+  const act = data.filter(r=>!isDelivered(r));
   $("total").textContent = act.length;
   const groups = {}; let none = 0;
   act.forEach(r=>{ if(r.status){ const k=norm(r.status); (groups[k]=groups[k]||{name:r.status,n:0}).n++ } else none++ });
@@ -422,7 +441,7 @@ function renderSummary(){
   const label = g => g.sin ? "Sin Status" : statusLabel(g.name);
   $("meter").innerHTML = list.map(g=>
     `<button class="seg" data-s="${esc(g.key)}" title="${esc(label(g))}: ${g.n}" aria-label="${esc(label(g))}: ${g.n}" style="flex:${g.n} 1 0;background:${statusStyle(g.name).bar}"></button>`).join("");
-  const nd = rows.filter(isDelivered).length, ds = statusStyle("Entregado");
+  const nd = data.filter(isDelivered).length, ds = statusStyle("Entregado");
   $("pills").innerHTML = list.map(g=>{
     const st=statusStyle(g.name);
     return `<button class="pill" data-s="${esc(g.key)}" aria-pressed="${state.status===g.key}" style="--bg:${st.bg};--dot:${st.bar}"><i></i><b>${g.n}</b> ${esc(label(g))}</button>`}).join("") +
@@ -467,10 +486,10 @@ function renderDelivered(dels){
 }
 
 /* ---------- Estadísticas de tiempo retenido ---------- */
-function renderRetained(){
+function renderRetained(data){
   const isRet = r => !isDelivered(r) && /retenid/i.test(r.status);
-  const now  = rows.filter(isRet).sort((a,b)=>(b.ret ?? -1)-(a.ret ?? -1));
-  const hist = rows.filter(r=>r.ret!=null && r.ret>0);          // todos los que han estado retenidos
+  const now  = data.filter(isRet).sort((a,b)=>(b.ret ?? -1)-(a.ret ?? -1));
+  const hist = data.filter(r=>r.ret!=null && r.ret>0);          // todos los que han estado retenidos
   const done = hist.filter(r=>!isRet(r));                       // ya liberados (tiempo congelado)
   const avg  = done.length ? done.reduce((a,r)=>a+r.ret,0)/done.length : null;
   const top  = hist.length ? hist.reduce((m,r)=>r.ret>m.ret?r:m) : null;
@@ -521,16 +540,47 @@ function drawTable(el,list,cols,s){
       return `<td>${esc(r[k])||'<span class="dash">—</span>'}</td>`;
     }).join("")+`</tr>`).join("")+`</tbody>`;
 }
+/* ---------- Filtro por fechas ---------- */
+function dateMs(r,f){            // fecha del pedido según el campo elegido (0 si no la tiene)
+  if(f==="entrega"){
+    if(!isDelivered(r)) return 0;
+    return toTime(r.timestampEntregado) || (CONFIG.DELIVERY_FROM_UPDATE ? toTime(r.actualizacion) : 0);
+  }
+  return toTime(r[f]);
+}
+function isoToMs(v,fin){ if(!v) return null; const [y,m,d]=v.split("-").map(Number); return fin ? new Date(y,m-1,d,23,59,59,999).getTime() : new Date(y,m-1,d).getTime() }
+function dateRange(){            // [desde, hasta] en milisegundos; si están al revés, los voltea
+  let a=isoToMs(state.from,false), b=isoToMs(state.to,true);
+  if(a!==null && b!==null && a>b){ a=isoToMs(state.to,false); b=isoToMs(state.from,true) }
+  return [a,b];
+}
+function inRange(r,rng){
+  if(rng[0]===null && rng[1]===null) return true;
+  const t=dateMs(r,state.dateField); if(!t) return false;
+  return (rng[0]===null || t>=rng[0]) && (rng[1]===null || t<=rng[1]);
+}
+const isoDate = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+function setPreset(k){
+  const t=new Date(), hoy=new Date(t.getFullYear(),t.getMonth(),t.getDate());
+  let a,b;
+  if(k==="mes"){ a=new Date(hoy.getFullYear(),hoy.getMonth(),1); b=new Date(hoy.getFullYear(),hoy.getMonth()+1,0) }
+  else { a=new Date(hoy); a.setDate(a.getDate()-29); b=hoy }
+  state.from=isoDate(a); state.to=isoDate(b);
+  $("dFrom").value=state.from; $("dTo").value=state.to; render();
+}
+
 function render(){
   if(!loaded) return;
   const q = state.q.trim().toLowerCase();
   const match = r => !q || COLS.some(c=>String(r[c.k]).toLowerCase().includes(q));
   const stMatch = r => !state.status || (state.status==="__sin__" ? !r.status : norm(r.status)===state.status);
-  const pend = rows.filter(r=>!isDelivered(r)), dels = rows.filter(isDelivered);
+  const rng = dateRange();
+  const base = rows.filter(r=>inRange(r,rng));          // todo lo de la página respeta el rango de fechas
+  const pend = base.filter(r=>!isDelivered(r)), dels = base.filter(isDelivered);
 
-  renderSummary();
+  renderSummary(base);
   renderDelivered(dels);
-  renderRetained();
+  renderRetained(base);
 
   const pl = sortList(pend.filter(r=>match(r)&&stMatch(r)), sortP);
   const dl = sortList(dels.filter(match), sortD);
@@ -546,6 +596,18 @@ function render(){
     fn.innerHTML = `Mostrando solo pendientes con status: ${esc(nm)}<button id="unfilter">Quitar filtro</button>`; fn.hidden=false;
   } else fn.hidden=true;
   $("clearQ").hidden = !state.q;
+
+  $("dFrom").max = state.to || ""; $("dTo").min = state.from || "";
+  $("dClear").hidden = !(state.from || state.to);
+  const dn=$("dnote");
+  if(state.from || state.to){
+    const lbl={fechaPedido:"fecha de orden de compra",fechaEmbarque:"fecha de embarque",entrega:"fecha de entrega"}[state.dateField];
+    const f=v=>v.split("-").reverse().join("/");
+    const txt = state.from&&state.to ? `del ${f(state.from)} al ${f(state.to)}` : state.from ? `desde el ${f(state.from)}` : `hasta el ${f(state.to)}`;
+    dn.textContent = `Pedidos con ${lbl} ${txt}: ${base.length} de ${rows.length}.` +
+      (state.dateField!=="fechaPedido" ? " Los pedidos que todavía no tienen esa fecha no aparecen." : "");
+    dn.hidden=false;
+  } else dn.hidden=true;
 }
 
 /* ---------- Detalle (orden A a K) ---------- */
@@ -572,6 +634,11 @@ function closeDrawer(){ $("drawer").classList.remove("on"); $("scrim").classList
 $("q").addEventListener("input",e=>{state.q=e.target.value;render()});
 $("clearQ").addEventListener("click",()=>{state.q="";$("q").value="";render();$("q").focus()});
 $("refresh").addEventListener("click",load);
+$("dField").addEventListener("change",e=>{state.dateField=e.target.value;render()});
+$("dFrom").addEventListener("change",e=>{state.from=e.target.value;render()});
+$("dTo").addEventListener("change",e=>{state.to=e.target.value;render()});
+$("dClear").addEventListener("click",()=>{state.from="";state.to="";$("dFrom").value="";$("dTo").value="";render()});
+document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>setPreset(b.dataset.preset)));
 $("fnote").addEventListener("click",e=>{ if(e.target.id==="unfilter"){ state.status=""; render() } });
 $("meter").addEventListener("click",e=>{const b=e.target.closest("[data-s]"); if(b) onSummaryClick(b.dataset.s)});
 $("pills").addEventListener("click",e=>{const b=e.target.closest("[data-s]"); if(b) onSummaryClick(b.dataset.s)});
