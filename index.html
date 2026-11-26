@@ -21,18 +21,22 @@ button,input{font-family:inherit;font-weight:500;color:inherit}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
 h1,h2{margin:0}
 
+/* ---------- Banner (imagen de Canva + datos en vivo encima) ---------- */
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .banner{position:relative;container-type:inline-size;background:#fff;line-height:0}
 .banner-img{display:block;width:100%;height:auto;min-height:60px;background:#20242b;color:#fff;font:500 14px/1.4 var(--font)}
 .ov{position:absolute;line-height:1;white-space:nowrap;color:var(--red)}
+/* "29": a la izquierda de "Pedidos Activos", misma línea base */
 .ov-total{left:0;width:14.64%;text-align:right;font-weight:700;
   font-size:6.557vw;font-size:6.557cqw;top:calc(89.83% - .875em)}
+/* fecha: justo después de "Última Actualización:" */
 .ov-updated{left:13.58%;font-weight:500;
   font-size:1.288vw;font-size:max(1.288cqw,9px);top:calc(73.95% - .875em)}
 .linkbtn{background:none;border:0;padding:0;margin-left:.9em;color:var(--red);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer;line-height:1}
 .conn{position:absolute;left:84.9%;width:12.3%;top:93.4%;text-align:center;line-height:1.2;
   font-weight:600;font-size:max(1.2cqw,10px);color:var(--red)}
 
+/* ---------- Resumen ---------- */
 .summary{background:#fff;padding:0 5vw 30px}
 .sum-in{max-width:1000px;margin:0 auto}
 .meter{display:flex;height:22px;border-radius:999px;overflow:hidden;background:#e6e6e6;margin:6px 0 18px}
@@ -48,6 +52,7 @@ h1,h2{margin:0}
 .error-box.on{display:block}
 .error-box strong{font-weight:600}
 
+/* ---------- Búsqueda ---------- */
 .searchband{background:var(--charcoal);padding:26px 5vw 22px}
 .search{display:flex;align-items:center;gap:10px;max-width:560px;margin:0 auto;height:46px;padding:0 14px 0 18px;
   background:var(--search);border-radius:999px;color:#fff}
@@ -59,6 +64,7 @@ h1,h2{margin:0}
 .fnote{color:#fff;font-size:13px;text-align:center;margin-top:12px;font-weight:600}
 .fnote button{background:none;border:0;color:#fff;text-decoration:underline;cursor:pointer;font-weight:600;font-size:13px;margin-left:6px}
 
+/* ---------- Tablas ---------- */
 .warehouse{padding:28px 5vw;background-color:#aeb4bc;
   background-image:url("fondo-almacen.jpg"),linear-gradient(#97a0ab,#cfd3d8);background-size:cover;background-position:center}
 .sheet{max-width:1240px;margin:0 auto;background:rgba(243,243,243,.9);padding:22px 26px 28px}
@@ -79,6 +85,7 @@ tbody tr:hover td{background:rgba(255,51,51,.08)}
 .empty{padding:34px 10px;text-align:center;color:#555}
 .empty strong{display:block;color:var(--ink);font-weight:600;font-size:16px}
 
+/* ---------- Entregados ---------- */
 .blackband{background:var(--black);padding:18px 5vw 20px}
 .blackband h2{color:#fff;font-weight:700;font-size:clamp(34px,6vw,60px);letter-spacing:-.04em;text-align:center;line-height:1.1}
 .delivered{padding:34px 5vw 40px}
@@ -110,6 +117,7 @@ tbody tr:hover td{background:rgba(255,51,51,.08)}
 .hl small{display:block;font-weight:500;color:#666;font-size:11px}
 .gridband{background:var(--charcoal);padding:30px 5vw 50px}
 
+/* ---------- Panel de detalle ---------- */
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
 .scrim.on{opacity:1;pointer-events:auto}
 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);z-index:21;background:#fff;border-left:6px solid var(--red);
@@ -185,7 +193,7 @@ dd a{color:var(--red-deep)}
     </div>
     <div class="panel">
       <h3>¿Cuánto tiempo se quedan retenidos?</h3>
-      <p class="note">Número de pedidos por días. Incluye los que siguen actualmente retenidos.</p>
+      <p class="note">Número de pedidos por rango de días. Incluye los que siguen retenidos.</p>
       <div id="retDist"></div>
     </div>
   </div>
@@ -198,12 +206,12 @@ dd a{color:var(--red-deep)}
   <div class="charts">
     <div class="panel">
       <h3>Promedio de días por mes</h3>
-      <p class="note" id="monthNote">Días entre la fecha incial del pedido y la de embarque, por mes de embarque.</p>
+      <p class="note" id="monthNote">Días entre la fecha de orden de compra y la de embarque, por mes de embarque.</p>
       <div id="chartMonth"></div>
     </div>
     <div class="panel">
-      <h3>¿Cuántos días tardamos en embarcar desde que se crea la orden de compra?</h3>
-      <p class="note">Número de pedidos embarcados por rango de días.</p>
+      <h3>¿Cuántos días tardamos?</h3>
+      <p class="note">Número de embarques por rango de días.</p>
       <div id="chartDist"></div>
     </div>
   </div>
@@ -224,34 +232,47 @@ dd a{color:var(--red-deep)}
 </aside>
 
 <script>
-
+/* ============================================================
+   CONFIGURACIÓN: solo cambia esto
+   ============================================================ */
 const CONFIG = {
+  // Pega aquí el link de tu Google Sheets (el de la barra del navegador)
   SHEET_URL: "https://docs.google.com/spreadsheets/d/1D6f-Bx60XoICoilatq5N7Jkgg6NZVgJJnmrn5lGtkD4/edit?usp=sharing",
+  // Nombre exacto de la pestaña (tal como aparece abajo en Google Sheets). Déjalo vacío ("") para usar la pestaña del link.
   SHEET_TAB: "TABLA DE EMBARQUES",
   TITLE: "Embarques",
-  REFRESH_MINUTES: 2,          
-  SHOW_SIN_STATUS: false,     
-  DELIVERY_FROM_UPDATE: true, 
+  REFRESH_MINUTES: 2,          // se actualiza solo cada X minutos (0 = desactivado)
+  SHOW_SIN_STATUS: false,      // true = mostrar en la barra los pedidos con status vacío como "Sin Status"
+  DELIVERY_FROM_UPDATE: true,  // "Días para Entregar" usa la columna TIMESTAMP ENTREGADO; si un pedido no la tiene, usa Actualización (false = no usarla)
 };
+/* ============================================================ */
 
+// Las columnas se leen por POSICIÓN (A a K), no por el nombre del encabezado.
 const COLS = [
-  {k:"fechaPedido",     label:"Fecha de Orden de Compra"},
-  {k:"pedidoComercial", label:"Pedido en Comercial"},
-  {k:"agente",          label:"Agente de Venta"},
-  {k:"orden",           label:"Número de Orden"},
-  {k:"cliente",         label:"Cliente"},
-  {k:"status",          label:"Status"},
-  {k:"fechaEmbarque",   label:"Fecha de Embarque"},
-  {k:"guia",            label:"Número de Guía"},
-  {k:"nota",            label:"Nota"},
-  {k:"email",           label:"E-mail de contacto"},
-  {k:"actualizacion",   label:"Actualización"},
-  {k:"fletera",         label:"Fletera"},            // columna L
-  {k:"tiempoRetenido",  label:"Tiempo Retenido"},    // columna M
+  {k:"fechaPedido",        i:0,  label:"Fecha de Orden de Compra"},
+  {k:"pedidoComercial",    i:1,  label:"Pedido en Comercial"},
+  {k:"agente",             i:2,  label:"Agente de Venta"},
+  {k:"orden",              i:3,  label:"Número de Orden"},
+  {k:"cliente",            i:4,  label:"Cliente"},
+  {k:"statusPago",         i:5,  label:"Estado de Pago"},        // F
+  {k:"status",             i:6,  label:"Status"},                // G
+  {k:"fechaEmbarque",      i:7,  label:"Fecha de Embarque"},     // H
+  {k:"guia",               i:8,  label:"Número de Guía"},        // I
+  {k:"nota",               i:9,  label:"Nota"},                  // J
+  {k:"email",              i:10, label:"E-mail de contacto"},    // K
+  {k:"actualizacion",      i:11, label:"Actualización"},         // L
+  {k:"fletera",            i:12, label:"Fletera"},               // M
+  {k:"tiempoRetenido",     i:13, label:"Tiempo Retenido"},       // N
+  // O y P son columnas auxiliares del script de retenidos (la página las salta)
+  {k:"timestampEntregado", i:16, label:"Timestamp Entregado"},   // Q
 ];
-const HIDDEN_IN_TABLE = ["actualizacion","email","agente","pedidoComercial"];
+// Columnas que NO se ven en las tablas (sí en el panel al hacer clic en una fila)
+const HIDDEN_IN_TABLE = ["actualizacion","email","agente","pedidoComercial","timestampEntregado"];
 const TABLE_COLS = COLS.map(c => c.k).filter(k => !HIDDEN_IN_TABLE.includes(k));
+// Columnas que solo se muestran en los pedidos activos (no en los entregados)
 const ACTIVE_ONLY = ["tiempoRetenido"];
+// Columnas que solo se ven (en el panel de detalle) en los pedidos entregados
+const DELIVERED_ONLY = ["timestampEntregado"];
 const DELIVERED_COLS = [...TABLE_COLS.filter(k => !ACTIVE_ONLY.includes(k)), "dias"];
 const labelOf = k => k==="dias" ? "Días" : COLS.find(c=>c.k===k).label;
 
@@ -264,6 +285,7 @@ let rows = [], loaded = false, timer = null;
 let sortP = {k:"fechaPedido", dir:-1}, sortD = {k:"fechaEmbarque", dir:-1};
 const state = {q:"", status:""};
 
+/* ---------- Link de Google Sheets -> URL CSV ---------- */
 function csvUrl(link){
   if(!link || link.includes("PEGA_AQUI")) return null;
   if(/output=csv/.test(link) || /\/pub\?/.test(link)) return link.includes("output=csv") ? link : link + (link.includes("?")?"&":"?") + "output=csv";
@@ -275,6 +297,7 @@ function csvUrl(link){
   return `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&${which}`;
 }
 
+/* ---------- Parser CSV (maneja comillas y saltos de línea) ---------- */
 function parseCSV(text){
   const out=[]; let row=[], f="", q=false;
   for(let i=0;i<text.length;i++){
@@ -291,38 +314,46 @@ function parseCSV(text){
   return out;
 }
 
+/* ---------- Fechas y días ---------- */
 function toTime(s){
   if(!s) return 0;
-  let m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
-  if(m){ let y=+m[3]; if(y<100) y+=2000; return new Date(y,+m[2]-1,+m[1]).getTime() }
+  let m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})(?:[ ,T]+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*([ap])\.?\s*m\.?)?)?/i);
+  if(m){
+    let y=+m[3]; if(y<100) y+=2000;
+    let hh=+(m[4]||0); const ap=(m[7]||"").toLowerCase();
+    if(ap==="p" && hh<12) hh+=12; if(ap==="a" && hh===12) hh=0;
+    return new Date(y,+m[2]-1,+m[1],hh,+(m[5]||0),+(m[6]||0)).getTime();
+  }
   m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if(m) return new Date(+m[1],+m[2]-1,+m[3]).getTime();
   const t = Date.parse(s); return isNaN(t)?0:t;
 }
 const DATE_KEYS = ["fechaPedido","fechaEmbarque","actualizacion"];
-function parseDays(v){       
+function parseDays(v){          // "1 día y 2 hrs", "5 hrs", "3 días" -> días (decimal)
   const t = String(v||"").toLowerCase().replace(",",".");
   const d = t.match(/(\d+(?:\.\d+)?)\s*d[ií]a/);
   const h = t.match(/(\d+(?:\.\d+)?)\s*(?:hrs?|horas?|h\b)/);
   if(d || h) return (d?parseFloat(d[1]):0) + (h?parseFloat(h[1])/24:0);
-  const m = t.match(/-?\d+(?:\.\d+)?/);     
+  const m = t.match(/-?\d+(?:\.\d+)?/);     // un número suelto se toma como días
   return m ? parseFloat(m[0]) : null;
 }
-function fmtDur(days){         
+function fmtDur(days){          // 0.0833 -> "2 hrs" | 1.0833 -> "1 día y 2 hrs"
   const h = Math.floor(days*24 + 0.001), d = Math.floor(h/24), hr = h % 24;
   const th = hr + (hr===1 ? " hr" : " hrs"), td = d + (d===1 ? " día" : " días");
   return d===0 ? th : (hr===0 ? td : td+" y "+th);
 }
-function addDays(r){          
-  r.ret = parseDays(r.tiempoRetenido);   
+function addDays(r){            // días desde la fecha de pedido hasta la fecha de embarque
+  r.ret = parseDays(r.tiempoRetenido);   // días retenido (columna M)
   const a=toTime(r.fechaPedido), b=toTime(r.fechaEmbarque);
   r.dias = (a && b && b>=a) ? Math.round((b-a)/DAY) : null;
+  const e = toTime(r.timestampEntregado) || (CONFIG.DELIVERY_FROM_UPDATE ? toTime(r.actualizacion) : 0);
+  r.entrega = (b && e && e>=b) ? (e-b)/DAY : null;      // días de embarque a entrega (con decimales)
   return r;
 }
 const isDelivered = r => /entreg/i.test(r.status);
 const norm = s => String(s||"").trim().toLowerCase();
 
-
+/* ---------- Carga ---------- */
 async function load(){
   setState("loading","Actualizando…");
   const url = csvUrl(CONFIG.SHEET_URL);
@@ -333,11 +364,11 @@ async function load(){
     const text = await res.text();
     if(text.trim().startsWith("<")) throw new Error("La hoja no es pública");
     const all = parseCSV(text);
-    const isHeader = r => /n[uú]mero de orden/i.test(r[3]||"") || /fecha de pedido/i.test(r[0]||"");
-    const h = all.findIndex(isHeader);            
+    const isHeader = r => /n[uú]mero de orden/i.test(r[3]||"") || /fecha de (pedido|orden)/i.test(r[0]||"");
+    const h = all.findIndex(isHeader);              // la hoja trae título arriba: busca la fila de encabezados
     rows = all.slice(h >= 0 ? h+1 : 1)
-      .filter(r => !isHeader(r) && ((r[3]||"").trim() || (r[4]||"").trim()))  
-      .map(r => addDays(Object.fromEntries(COLS.map((c,i)=>[c.k,(r[i]||"").trim()]))));
+      .filter(r => !isHeader(r) && ((r[3]||"").trim() || (r[4]||"").trim()))   // solo filas con orden o cliente
+      .map(r => addDays(Object.fromEntries(COLS.map(c=>[c.k,(r[c.i]||"").trim()]))));
     loaded = true;
     $("err").classList.remove("on");
     $("updated").textContent = new Date().toLocaleTimeString("es-MX",{hour:"2-digit",minute:"2-digit"});
@@ -352,14 +383,15 @@ async function load(){
 function setState(s,t){ const c=$("conn"); c.hidden = (s==="ok"); c.textContent=t }
 function showError(title,html){ const e=$("err"); e.innerHTML=`<strong>${title}</strong><br>${html}`; e.classList.add("on") }
 
+/* ---------- Estilos y nombres de status ---------- */
 function statusStyle(s){
   if(!s) return {bar:"#030303",bg:"#9f9f9f"};
   if(/entreg|recib|complet|cerrad/i.test(s)) return {bar:"#abd551",bg:"#e7edc0"};          // verde
   if(/retenid|retras|cancel|problem|detenid|incidenc|rechaz/i.test(s)) return {bar:"#cf0303",bg:"#f1c3c3"};  // rojo
   if(/documentaci/i.test(s)) return {bar:"#7b3fa0",bg:"#dcc9ea"};                           // morado
-  if(/por\s+embarc/i.test(s)) return {bar:"#f57c00",bg:"#fbd2a6"};                          // naranja
+  if(/por\s+embarc/i.test(s)) return {bar:"#f57c00",bg:"#fbd2a6"};                          // naranja (antes que "embarc")
   if(/embarc|tr[aá]nsito|enviad|ruta|despach|aduana/i.test(s)) return {bar:"#336f99",bg:"#b7c9db"};          // azul
-  if(/pendient|producci|prepar|espera|program|proceso/i.test(s)) return {bar:"#f0a830",bg:"#f8e0b4"};       // ámbar o cafe?
+  if(/pendient|producci|prepar|espera|program|proceso/i.test(s)) return {bar:"#f0a830",bg:"#f8e0b4"};       // ámbar
   return {bar:"#6b7480",bg:"#d5d9de"};
 }
 function statusLabel(s){
@@ -367,8 +399,17 @@ function statusLabel(s){
   if(/^\s*embarcad/i.test(s)) return "Embarcados";
   return s.trim().toLowerCase().replace(/(^|\s)\S/g,m=>m.toUpperCase());
 }
+function payStyle(s){      // crédito = morado, pagado = verde, pendiente de pago = naranja, pendiente de liquidar = azul
+  if(/liquidar/i.test(s)) return "#b7c9db";                       // azul
+  if(/pendient|por\s+pagar/i.test(s)) return "#fbd2a6";           // naranja
+  if(/cr[eé]dito/i.test(s)) return "#dcc9ea";                     // morado
+  if(/pagad/i.test(s)) return "#e7edc0";                          // verde
+  return "#d5d9de";                                               // otro valor: gris
+}
+function ppill(s){ return s ? `<span class="spill" style="--bg:${payStyle(s)}">${esc(s)}</span>` : '<span class="dash">—</span>' }
 function spill(s){ if(!s) return '<span class="dash">—</span>'; const st=statusStyle(s); return `<span class="spill" style="--bg:${st.bg}">${esc(s)}</span>` }
 
+/* ---------- Resumen superior (solo activos: los entregados no cuentan) ---------- */
 function renderSummary(){
   const act = rows.filter(r=>!isDelivered(r));
   $("total").textContent = act.length;
@@ -388,27 +429,25 @@ function renderSummary(){
     (nd ? `<button class="pill" data-s="__entregados__" style="--bg:${ds.bg};--dot:${ds.bar}"><i></i><b>${nd}</b> Entregados</button>` : "");
 }
 function onSummaryClick(key){
-  if(key==="__entregados__"){ $("entregados").scrollIntoView(); return }   
+  if(key==="__entregados__"){ $("entregados").scrollIntoView(); return }   // atajo a la sección de entregados
   state.status = state.status===key ? "" : key;
   render();
   $("pendientes").scrollIntoView();
 }
 
+/* ---------- Entregados: KPIs y gráficas ---------- */
 function renderDelivered(dels){
   const w = dels.filter(r=>r.dias!=null);
   const avg = w.length ? w.reduce((a,r)=>a+r.dias,0)/w.length : null;
   const mn = w.length ? Math.min(...w.map(r=>r.dias)) : null;
-  let ent = null;
-  if(CONFIG.DELIVERY_FROM_UPDATE){
-    const e = dels.map(r=>{ const a=toTime(r.fechaEmbarque), b=toTime(r.actualizacion); return (a&&b&&b>=a)?Math.round((b-a)/DAY):null }).filter(x=>x!=null);
-    if(e.length) ent = e.reduce((a,b)=>a+b,0)/e.length;
-  }
+  const ee = dels.map(r=>r.entrega).filter(x=>x!=null);
+  const ent = ee.length ? ee.reduce((a,b)=>a+b,0)/ee.length : null;
   const kpi=(n,l)=>`<div class="kpi"><b>${n}</b><span>${l}</span></div>`;
   $("kpis").innerHTML = kpi(dels.length,"Embarques Entregados") + kpi(avg==null?"—":avg.toFixed(1),"Promedio de días para Embarcar") +
     kpi(mn==null?"—":mn,"Embarque más rápido") + kpi(ent==null?"—":ent.toFixed(1),"Días para Entregar");
 
   if(!w.length){
-    $("chartMonth").innerHTML = `<div class="nodata">Todavía no hay entregados con fecha de pedido y de embarque válidas para calcular días.</div>`;
+    $("chartMonth").innerHTML = `<div class="nodata">Todavía no hay entregados con fecha de orden de compra y de embarque válidas para calcular días.</div>`;
     $("chartDist").innerHTML = ""; return;
   }
   const by={};
@@ -419,7 +458,7 @@ function renderDelivered(dels){
     const v=by[k].s/by[k].n, y=Math.floor(k/12), m=k%12;
     return `<div class="cell"><div class="plot"><div class="vbar" style="height:${(v/top*100).toFixed(2)}%"><span>${v.toFixed(1)}</span></div></div>`+
            `<div class="lab">${MES[m]} ${y}<small>${by[k].n} emb.</small></div></div>`}).join("") + `</div>`;
-  $("monthNote").textContent = `Días entre la fecha de pedido y la de embarque, por mes de embarque. La línea punteada es el promedio general (${avg.toFixed(1)} días).`;
+  $("monthNote").textContent = `Días entre la fecha de orden de compra y la de embarque, por mes de embarque. La línea punteada es el promedio general (${avg.toFixed(1)} días).`;
 
   const B=[[0,7,"0 a 7 días"],[8,14,"8 a 14 días"],[15,30,"15 a 30 días"],[31,60,"31 a 60 días"],[61,Infinity,"Más de 60 días"]];
   const counts=B.map(([a,b])=>w.filter(r=>r.dias>=a&&r.dias<=b).length), mc=Math.max(...counts,1);
@@ -427,6 +466,7 @@ function renderDelivered(dels){
     `<div class="hrow"><span class="hl">${b[2]}</span><span class="track"><i style="width:${counts[i]/mc*100}%"></i></span><span class="hc">${counts[i]}</span></div>`).join("");
 }
 
+/* ---------- Estadísticas de tiempo retenido ---------- */
 function renderRetained(){
   const isRet = r => !isDelivered(r) && /retenid/i.test(r.status);
   const now  = rows.filter(isRet).sort((a,b)=>(b.ret ?? -1)-(a.ret ?? -1));
@@ -435,12 +475,13 @@ function renderRetained(){
   const avg  = done.length ? done.reduce((a,r)=>a+r.ret,0)/done.length : null;
   const top  = hist.length ? hist.reduce((m,r)=>r.ret>m.ret?r:m) : null;
   const kpi=(n,l)=>`<div class="kpi"><b>${n}</b><span>${l}</span></div>`;
-  const kt=(n,l)=>`<div class="kpi"><b class="sm">${n}</b><span>${l}</span></div>`;   
+  const kt=(n,l)=>`<div class="kpi"><b class="sm">${n}</b><span>${l}</span></div>`;   // versión para textos largos
   $("retKpis").innerHTML = kpi(now.length,"Retenidos ahora") +
-    kt(avg==null?"—":fmtDur(avg),"Promedio Retenido") +
+    kt(avg==null?"—":fmtDur(avg),"Promedio retenido") +
     kt(top?fmtDur(top.ret):"—","Retención más larga") +
     kpi(done.length,"Pedidos liberados tras retención");
 
+  // Lista: retenidos ahora
   const mx = Math.max(...now.map(r=>r.ret||0), 0.1);
   $("retNow").innerHTML = now.length
     ? now.slice(0,10).map(r=>`<div class="hrow" data-i="${rows.indexOf(r)}"><span class="hl">${esc(r.cliente||r.orden)}<small>${esc(r.orden)}</small></span>`+
@@ -450,6 +491,7 @@ function renderRetained(){
     ? `Tiempo que lleva cada pedido retenido. Se muestran los 10 que más llevan, de ${now.length}.`
     : "Tiempo que lleva cada pedido retenido, del que más tiempo lleva al que menos.";
 
+  // Distribución por rangos
   if(!hist.length){ $("retDist").innerHTML = `<div class="nodata">Todavía no hay tiempos registrados en la columna Tiempo Retenido.</div>`; return }
   const B=[[0,1,"Menos de 1 día"],[1,4,"1 a 3 días"],[4,8,"4 a 7 días"],[8,15,"8 a 14 días"],[15,Infinity,"15 días o más"]];
   const counts=B.map(([a,b])=>hist.filter(r=>r.ret>=a&&r.ret<b).length), mc=Math.max(...counts,1);
@@ -457,6 +499,7 @@ function renderRetained(){
     `<div class="hrow"><span class="hl">${b[2]}</span><span class="track"><i style="width:${counts[i]/mc*100}%"></i></span><span class="hc">${counts[i]}</span></div>`).join("");
 }
 
+/* ---------- Tablas ---------- */
 function sortList(list,s){
   const {k,dir}=s;
   return list.slice().sort((a,b)=>{
@@ -465,13 +508,14 @@ function sortList(list,s){
     return String(a[k]).localeCompare(String(b[k]),"es",{numeric:true})*dir;
   });
 }
-const COL_W = {fechaPedido:9,orden:10,cliente:18,status:12,fechaEmbarque:9,guia:11,nota:16,fletera:9,tiempoRetenido:8,dias:6};
+const COL_W = {fechaPedido:8,orden:9,cliente:15,statusPago:9,status:11,fechaEmbarque:8,guia:10,nota:14,fletera:8,tiempoRetenido:8,dias:6};
 function drawTable(el,list,cols,s){
   const tot = cols.reduce((a,k)=>a+(COL_W[k]||10),0);
   el.innerHTML = `<colgroup>`+cols.map(k=>`<col style="width:${((COL_W[k]||10)/tot*100).toFixed(2)}%">`).join("")+`</colgroup><thead><tr>`+cols.map(k=>
     `<th data-k="${k}">${labelOf(k)}${s.k===k?`<span class="arr">${s.dir>0?"↑":"↓"}</span>`:""}</th>`).join("")+`</tr></thead><tbody>`+
     list.map(r=>`<tr data-i="${rows.indexOf(r)}" tabindex="0">`+cols.map(k=>{
       if(k==="status") return `<td>${spill(r.status)}</td>`;
+      if(k==="statusPago") return `<td>${ppill(r.statusPago)}</td>`;
       if(k==="dias") return `<td>${r.dias==null?'<span class="dash">—</span>':r.dias}</td>`;
       if(k==="nota") return `<td class="nota">${esc(r[k])||'<span class="dash">—</span>'}</td>`;
       return `<td>${esc(r[k])||'<span class="dash">—</span>'}</td>`;
@@ -504,23 +548,27 @@ function render(){
   $("clearQ").hidden = !state.q;
 }
 
+/* ---------- Detalle (orden A a K) ---------- */
 function openDrawer(i){
   const r=rows[i]; if(!r) return;
   $("dTitle").textContent=r.cliente||"Pedido"; $("dOrder").textContent=r.orden?("Orden "+r.orden):"";
-  const items = COLS.filter(c=>!(isDelivered(r) && ACTIVE_ONLY.includes(c.k))).map(c=>{
+  const items = COLS.filter(c=>!(isDelivered(r) ? ACTIVE_ONLY.includes(c.k) : DELIVERED_ONLY.includes(c.k))).map(c=>{
     const v=r[c.k]; let inner=v?esc(v):'<span class="dash">—</span>';
     if(c.k==="status") inner=spill(v);
+    if(c.k==="statusPago") inner=ppill(v);
     if(c.k==="email"&&v) inner=`<a href="mailto:${esc(v)}">${esc(v)}</a>`;
     if(c.k==="guia"&&v) inner=`${esc(v)}<button class="btn copy" data-copy="${esc(v)}">Copiar</button>`;
     return `<div class="item"><dt>${c.label}</dt><dd>${inner}</dd></div>`;
   });
-  if(r.dias!=null) items.push(`<div class="item"><dt>Días de pedido a embarque</dt><dd>${r.dias} días</dd></div>`);
+  if(r.dias!=null) items.push(`<div class="item"><dt>Días de orden de compra a embarque</dt><dd>${r.dias} días</dd></div>`);
+  if(isDelivered(r) && r.entrega!=null) items.push(`<div class="item"><dt>Días de embarque a entrega</dt><dd>${r.entrega.toFixed(1)} días</dd></div>`);
   $("dBody").innerHTML = items.join("");
   $("drawer").classList.add("on"); $("scrim").classList.add("on"); $("drawer").setAttribute("aria-hidden","false");
   $("dClose").focus();
 }
 function closeDrawer(){ $("drawer").classList.remove("on"); $("scrim").classList.remove("on"); $("drawer").setAttribute("aria-hidden","true") }
 
+/* ---------- Eventos ---------- */
 $("q").addEventListener("input",e=>{state.q=e.target.value;render()});
 $("clearQ").addEventListener("click",()=>{state.q="";$("q").value="";render();$("q").focus()});
 $("refresh").addEventListener("click",load);
@@ -538,7 +586,7 @@ $("dBody").addEventListener("click",e=>{
   navigator.clipboard?.writeText(b.dataset.copy).then(()=>{b.textContent="Copiado"; setTimeout(()=>b.textContent="Copiar",1500)});
 });
 
-
+/* Inicio */
 document.title=CONFIG.TITLE; $("title").textContent=CONFIG.TITLE;
 load();
 if(CONFIG.REFRESH_MINUTES>0) timer=setInterval(load, CONFIG.REFRESH_MINUTES*60000);
