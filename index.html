@@ -274,16 +274,17 @@ const COLS = [
   {k:"orden",              i:3,  label:"Número de Orden"},
   {k:"cliente",            i:4,  label:"Cliente"},
   {k:"statusPago",         i:5,  label:"Estado de Pago"},        // F
-  {k:"status",             i:6,  label:"Status"},                // G
-  {k:"fechaEmbarque",      i:7,  label:"Fecha de Embarque"},     // H
-  {k:"guia",               i:8,  label:"Número de Guía"},        // I
-  {k:"nota",               i:9,  label:"Nota"},                  // J
-  {k:"email",              i:10, label:"E-mail de contacto"},    // K
-  {k:"actualizacion",      i:11, label:"Actualización"},         // L
-  {k:"fletera",            i:12, label:"Fletera"},               // M
-  {k:"tiempoRetenido",     i:13, label:"Tiempo Retenido"},       // N
-  // O y P son columnas auxiliares del script de retenidos (la página las salta)
-  {k:"timestampEntregado", i:16, label:"Timestamp Entregado"},   // Q
+  // G = "Envío de guía y factura": no se muestra en la página (la página se salta esa columna)
+  {k:"status",             i:7,  label:"Status"},                // H
+  {k:"fechaEmbarque",      i:8,  label:"Fecha de Embarque"},     // I
+  {k:"guia",               i:9,  label:"Número de Guía"},        // J
+  {k:"nota",               i:10, label:"Nota"},                  // K
+  {k:"email",              i:11, label:"E-mail de contacto"},    // L
+  {k:"actualizacion",      i:12, label:"Actualización"},         // M
+  {k:"fletera",            i:13, label:"Fletera"},               // N
+  {k:"tiempoRetenido",     i:14, label:"Tiempo Retenido"},       // O
+  // P y Q son columnas auxiliares del script de retenidos (la página las salta)
+  {k:"timestampEntregado", i:17, label:"Timestamp Entregado"},   // R
 ];
 // Columnas que NO se ven en las tablas (sí en el panel al hacer clic en una fila)
 const HIDDEN_IN_TABLE = ["actualizacion","email","agente","pedidoComercial","timestampEntregado"];
